@@ -11,39 +11,35 @@ An AI-powered career development and recruitment platform designed to help job s
 
 ---
 
+
 ## 📸 Application Screenshots
 
-The following screenshots are from the current HireReady AI application.
+The following screenshots showcase the HireReady AI application.
 
 ### Account Registration
-![HireReady AI registration page](<docs/Screenshot (133).png>)
+![HireReady AI Registration](docs/Screenshot%20(133).png)
 
 ### Login
-![HireReady AI login page](<docs/Screenshot (134).png>)
+![HireReady AI Login](docs/Screenshot%20(134).png)
 
 ### Dashboard
-![HireReady AI dashboard](<docs\Screenshot (135).png>)
+![HireReady AI Dashboard](docs/Screenshot%20(135).png)
 
 ### AI Resume Analyzer
-![HireReady AI resume analyzer](<docs\Screenshot (136).png>)
+![HireReady AI Resume Analyzer](docs/Screenshot%20(136).png)
 
 ### Interview Questions
-![HireReady AI interview questions](<docs\Screenshot (137).png>)
+![HireReady AI Interview Questions](docs/Screenshot%20(137).png)
 
 ### Career Tools
-![HireReady AI career tools](<docs\Screenshot (139).png>)
-
+![HireReady AI Career Tools](docs/Screenshot%20(139).png)
 
 ### AI Mock Interview
-
-![HireReady AI Mock Interview](<docs\Screenshot (140).png>)
-
+![HireReady AI Mock Interview](docs/Screenshot%20(140).png)
 
 ### AI Video Mock Interview
+![HireReady AI Video Mock Interview](docs/Screenshot%20(141).png)
 
-![HireReady AI  Video Mock Interview](<docs\Screenshot (141).png>)
-
----
 
 ## 🚀 About the Project
 

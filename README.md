@@ -248,6 +248,7 @@ Aspiring Software Developer | AI Engineer | Python Developer
 
 - **GitHub:** [@Shubhamnexus-prog](https://github.com/Shubhamnexus-prog)
 - **LinkedIn:** [Shubham Gupta](https://www.linkedin.com/in/shubham-gupta-2b04693a1/)
+- **Live Application:**[https://hire-ready-ai-enterprise-ai-ecosyst.vercel.app]
 
 ---
 

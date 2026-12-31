@@ -1,7 +1,7 @@
 <div align="center">
 
 # HireReady AI
-### Enterprise AI Ecosystem
+
 
 **Intelligent Careers. Smarter Hiring. Better Futures.**
 

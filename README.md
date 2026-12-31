@@ -258,7 +258,7 @@ If you find this project useful, consider giving the repository a star on GitHub
 
 <div align="center">
 
-**HireReady AI — Enterprise AI Ecosystem**
+**HireReady AI —**
 
 *Building smarter career opportunities with Artificial Intelligence.*
 

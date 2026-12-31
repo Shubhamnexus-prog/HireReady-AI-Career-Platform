@@ -9,6 +9,15 @@ import {
 
 import "./VideoInterview.css";
 
+// Use the configured backend for both local and production environments.
+const API_BASE_URL = (
+  import.meta.env.VITE_API_BASE_URL ||
+  "http://127.0.0.1:8000"
+).replace(/\/+$/, "");
+
+const CREATE_SESSION_URL =
+  `${API_BASE_URL}/api/liveavatar/create-session`;
+
 export default function VideoInterview() {
   const videoRef = useRef(null);
   const sessionRef = useRef(null);
@@ -41,7 +50,7 @@ export default function VideoInterview() {
   // START INTERVIEW
   const startInterview = async () => {
     try {
-      if (sessionRef.current) return;
+      if (sessionRef.current || loading) return;
 
       setLoading(true);
       setError("");
@@ -50,25 +59,29 @@ export default function VideoInterview() {
 
       setStatus("Creating interview session...");
 
-      const response = await fetch(
-        "http://127.0.0.1:8000/api/liveavatar/create-session",
-        { method: "POST" }
-      );
+      const response = await fetch(CREATE_SESSION_URL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+      });
 
-      const result = await response.json();
+      const result = await response.json().catch(() => ({}));
 
       if (!response.ok) {
+        const detail = result.detail;
+
         throw new Error(
-          result.detail?.message ||
-          (typeof result.detail === "string"
-            ? result.detail
-            : JSON.stringify(result.detail)) ||
-          "Session creation failed"
+          typeof detail === "string"
+            ? detail
+            : detail?.message ||
+              JSON.stringify(detail) ||
+              `Session creation failed (${response.status})`
         );
       }
 
       if (!result.session_token) {
-        throw new Error("Session token missing.");
+        throw new Error("Session token missing from backend response.");
       }
 
       const session = new LiveAvatarSession(
@@ -137,16 +150,17 @@ export default function VideoInterview() {
         try {
           await sessionRef.current.stop();
         } catch (stopError) {
-          console.error(stopError);
+          console.error("Session cleanup error:", stopError);
         }
 
         sessionRef.current = null;
       }
 
-      setError(err.message);
+      setError(err.message || "Unable to connect to AI interviewer.");
       setStatus("Connection failed");
       setConnected(false);
       setLoading(false);
+      setMicEnabled(false);
     }
   };
 
@@ -165,7 +179,7 @@ export default function VideoInterview() {
       setStatus("Microphone enabled");
 
     } catch (err) {
-      console.error(err);
+      console.error("Microphone error:", err);
       setError(err.message);
     }
   };
@@ -183,9 +197,11 @@ export default function VideoInterview() {
 
       setConnected(false);
       setMicEnabled(false);
+      setLoading(false);
       setStatus("Interview ended");
 
     } catch (err) {
+      console.error("End interview error:", err);
       setError(err.message);
     }
   };

@@ -8,9 +8,9 @@ from fastapi.responses import JSONResponse
 
 from app.config import settings, logger
 
-# =====================================================
-# EXISTING ROUTERS
-# =====================================================
+# ==========================================
+# ROUTES
+# ==========================================
 
 from app.routes import (
     resume,
@@ -19,114 +19,172 @@ from app.routes import (
     career_tools,
 )
 
-# Authentication
-from app.auth.router import router as auth_router
-
-# Advanced AI Features (/api/v2)
+from app.auth import router as auth_router
 from app.features import router as features_router
 
+# ==========================================
+# DATABASE
+# ==========================================
 
-# =====================================================
-# DATABASE MODEL REGISTRATION
-# =====================================================
-
-# Ensure models are registered before creating missing tables.
-from app.models.user import User
-from app.models.career_application import CareerApplication
-
-from app.database.connection import Base, engine
+from app.models import User, CareerApplication
+from app.database import Base, engine
 
 
-# =====================================================
+# ==========================================
+# CORS ORIGINS
+# ==========================================
+
+LOCAL_ORIGINS = [
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+    "http://localhost:3000",
+    "http://127.0.0.1:3000",
+]
+
+PRODUCTION_FRONTEND_URL = (
+    "https://hire-ready-ai-enterprise-ai-ecosyst.vercel.app"
+)
+
+cors_origins = [
+    *LOCAL_ORIGINS,
+    *settings.CORS_ORIGINS,
+    PRODUCTION_FRONTEND_URL,
+]
+
+# Include optional frontend URL from Render environment
+if settings.FRONTEND_URL:
+    cors_origins.append(settings.FRONTEND_URL)
+
+# Normalize and remove duplicates
+cors_origins = list(
+    dict.fromkeys(
+        origin.strip().rstrip("/")
+        for origin in cors_origins
+        if origin and origin.strip()
+    )
+)
+
+logger.info(
+    "Configured CORS origins: %s",
+    cors_origins,
+)
+
+
+# ==========================================
 # APPLICATION LIFESPAN
-# =====================================================
+# ==========================================
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
 
-    logger.info("=" * 60)
-    logger.info("%s backend is starting...", settings.APP_NAME)
-    logger.info("Environment: %s", settings.ENVIRONMENT)
-    logger.info("Version: %s", settings.APP_VERSION)
+    logger.info(
+        "Starting %s...",
+        settings.APP_NAME,
+    )
 
     try:
-        # Create missing database tables without replacing existing tables.
         Base.metadata.create_all(bind=engine)
 
-        logger.info("Database initialization completed.")
+        logger.info(
+            "Database tables initialized successfully."
+        )
 
     except Exception:
-        logger.exception("Database initialization failed.")
+        logger.exception(
+            "Database initialization failed."
+        )
         raise
 
-    logger.info("All application routers registered.")
-    logger.info("HireReady AI backend startup completed.")
-    logger.info("=" * 60)
+    logger.info(
+        "%s started successfully.",
+        settings.APP_NAME,
+    )
 
     yield
 
-    logger.info("=" * 60)
-    logger.info("%s backend is shutting down...", settings.APP_NAME)
-    logger.info("Application shutdown completed.")
-    logger.info("=" * 60)
+    logger.info(
+        "%s shutting down...",
+        settings.APP_NAME,
+    )
 
 
-# =====================================================
+# ==========================================
 # FASTAPI APPLICATION
-# =====================================================
+# ==========================================
 
 app = FastAPI(
     title=settings.APP_NAME,
     version=settings.APP_VERSION,
-    description=(
-        "HireReady AI - Intelligent career development, "
-        "resume optimization, job search and AI interview platform."
-    ),
+    description="""
+    # HireReady AI
+
+    AI-powered career development and interview preparation platform.
+
+    ## Features
+
+    - Resume Analyzer
+    - ATS Score Analysis
+    - Job Description Matching
+    - AI Mock Interview
+    - AI Interview Questions
+    - Interview Scorecard
+    - Live AI Interviewer
+    - AI Resume Builder
+    - AI Cover Letter Generator
+    - LinkedIn Profile Optimization
+    - Career Roadmap
+    - Job Search
+    - User Authentication
+    - Career Application Tracking
+    """,
     lifespan=lifespan,
     docs_url="/docs",
     redoc_url="/redoc",
 )
 
 
-# =====================================================
-# CORS CONFIGURATION
-# =====================================================
+# ==========================================
+# CORS MIDDLEWARE
+# ==========================================
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=settings.CORS_ORIGINS,
+    allow_origins=cors_origins,
     allow_credentials=True,
-    allow_methods=["*"],
+    allow_methods=[
+        "GET",
+        "POST",
+        "PUT",
+        "PATCH",
+        "DELETE",
+        "OPTIONS",
+    ],
     allow_headers=["*"],
+    expose_headers=["*"],
+    max_age=600,
 )
 
 
-# =====================================================
-# ROUTER REGISTRATION
-# =====================================================
+# ==========================================
+# REGISTER API ROUTERS
+# ==========================================
 
-# 1. Authentication
 app.include_router(auth_router)
 
-# 2. Resume Analyzer
 app.include_router(resume.router)
 
-# 3. Interview Preparation
 app.include_router(interview.router)
 
-# 4. Live AI Interview
 app.include_router(liveavatar.router)
 
-# 5. Existing Advanced AI Features
-app.include_router(features_router)
-
-# 6. New Career Tools
 app.include_router(career_tools.router)
 
+app.include_router(features_router)
 
-# =====================================================
+
+# ==========================================
 # GLOBAL EXCEPTION HANDLER
-# =====================================================
+# ==========================================
 
 @app.exception_handler(Exception)
 async def global_exception_handler(
@@ -135,7 +193,7 @@ async def global_exception_handler(
 ):
 
     logger.exception(
-        "Unhandled application error | Method: %s | Path: %s",
+        "Unhandled exception | Method: %s | Path: %s",
         request.method,
         request.url.path,
     )
@@ -144,38 +202,43 @@ async def global_exception_handler(
         status_code=500,
         content={
             "success": False,
-            "message": "An unexpected server error occurred.",
-            "detail": (
-                str(exc)
-                if settings.DEBUG
-                else "Please try again later."
-            ),
+            "message": "An internal server error occurred.",
+            "path": request.url.path,
         },
     )
 
 
-# =====================================================
+# ==========================================
 # ROOT ENDPOINT
-# =====================================================
+# ==========================================
 
-@app.get("/", tags=["System"])
+@app.get(
+    "/",
+    tags=["System"],
+    summary="API welcome endpoint",
+)
 async def root():
 
     return {
         "success": True,
-        "message": "Welcome to HireReady AI API",
-        "application": settings.APP_NAME,
+        "message": f"Welcome to {settings.APP_NAME} API",
         "version": settings.APP_VERSION,
-        "status": "running",
-        "documentation": "/docs",
+        "environment": settings.ENVIRONMENT,
+        "docs": "/docs",
+        "redoc": "/redoc",
+        "health": "/api/health",
     }
 
 
-# =====================================================
+# ==========================================
 # HEALTH CHECK
-# =====================================================
+# ==========================================
 
-@app.get("/api/health", tags=["System"])
+@app.get(
+    "/api/health",
+    tags=["System"],
+    summary="API health check",
+)
 async def health_check():
 
     return {
@@ -186,11 +249,15 @@ async def health_check():
     }
 
 
-# =====================================================
+# ==========================================
 # APPLICATION INFORMATION
-# =====================================================
+# ==========================================
 
-@app.get("/api/info", tags=["System"])
+@app.get(
+    "/api/info",
+    tags=["System"],
+    summary="Application information",
+)
 async def application_info():
 
     return {
@@ -198,44 +265,55 @@ async def application_info():
         "application": settings.APP_NAME,
         "version": settings.APP_VERSION,
         "environment": settings.ENVIRONMENT,
-
         "features": [
-            "User Authentication",
-            "AI Resume Analyzer",
+            "Resume Analyzer",
+            "ATS Analysis",
+            "Job Description Matching",
+            "AI Mock Interview",
+            "AI Interview Questions",
+            "Interview Scorecard",
+            "Live AI Interviewer",
             "AI Resume Builder",
             "Cover Letter Generator",
-            "LinkedIn Profile Optimizer",
-            "Personalized Career Roadmap",
-            "Live Job Search",
-            "Application Tracker",
-            "Interview Preparation",
-            "Job Description Matcher",
-            "AI Mock Interview",
-            "Live AI Interview",
-            "Advanced AI Career Assistant",
+            "LinkedIn Optimization",
+            "Career Roadmap",
+            "Job Search",
+            "User Authentication",
+            "Career Application Tracking",
         ],
     }
 
 
-# =====================================================
-# API STATUS
-# =====================================================
+# ==========================================
+# APPLICATION STATUS
+# ==========================================
 
-@app.get("/api/status", tags=["System"])
-async def api_status():
+@app.get(
+    "/api/status",
+    tags=["System"],
+    summary="Application status",
+)
+async def application_status():
 
     return {
         "success": True,
-        "backend": "online",
-        "gemini_configured": bool(
-            settings.GEMINI_API_KEY.get_secret_value()
-        ),
-        "jsearch_configured": bool(
-            settings.JSEARCH_API_KEY
-            and settings.JSEARCH_API_KEY.get_secret_value()
-        ),
-        "liveavatar_configured": bool(
-            settings.LIVEAVATAR_API_KEY
-        ),
-        "database": "configured",
+        "application": settings.APP_NAME,
+        "status": "running",
+        "environment": settings.ENVIRONMENT,
+        "debug": settings.DEBUG,
     }
+
+
+# ==========================================
+# LOG REGISTERED ROUTES
+# ==========================================
+
+for route in app.routes:
+
+    if hasattr(route, "methods"):
+
+        logger.info(
+            "Registered route: %s %s",
+            ",".join(sorted(route.methods)),
+            route.path,
+        )
